@@ -474,6 +474,7 @@ const products = [
 ];
 
 // ── Routes ────────────────────────────────────────────────────────────────────
+// 1. ПОЛУЧЕНИЕ ТОВАРОВ (Исправлено: отправляем result вместо orders)
 app.get('/api/products', (req, res) => {
   const { category, search } = req.query;
   let result = [...products];
@@ -485,22 +486,38 @@ app.get('/api/products', (req, res) => {
       p.description.toLowerCase().includes(q)
     );
   }
-  res.json({ success: true, data: result, count: result.length });
+  res.json(result); 
 });
 
+// 2. ОДИН ТОВАР (Исправлено для совместимости)
 app.get('/api/products/:id', (req, res) => {
   const p = products.find(x => x._id === req.params.id);
   if (!p) return res.status(404).json({ success: false, message: 'Not found' });
-  res.json({ success: true, data: p });
+  res.json(p); 
 });
 
-app.post('/api/orders', (req, res) => {
-  const order = { ...req.body, _id: `ord_${Date.now()}`, status: 'pending', createdAt: new Date() };
-  res.status(201).json({ success: true, data: order });
+// 3. СОЗДАНИЕ ЗАКАЗА (Исправлен синтаксис кавычек)
+app.post('/api/orders', function(req, res) {
+  var order = Object.assign({}, req.body);
+  order._id = "ord_" + Date.now();
+  order.status = "pending";
+  order.createdAt = new Date();
+  
+  res.status(201).json(order);
 });
 
-app.get('/api/orders',  (_req, res) => res.json({ success: true, data: [] }));
-app.get('/api/health',  (_req, res) => res.json({ ok: true, products: products.length }));
+// 4. ПОЛУЧЕНИЕ ЗАКАЗОВ (Исправлено: чистый массив без лишних оберток)
+app.get('/api/orders', (_req, res) => {
+  res.json(orders || []);
+});
 
-const PORT = 5001;
-app.listen(PORT, () => console.log(`✅  SushiMate mock API → http://localhost:${PORT}/api  |  ${products.length} products  |  ${products.filter(p=>p.isHit).length} bestsellers`));
+// 5. ХЕЛСЧЕК
+app.get('/api/health', (_req, res) => {
+  res.json({ ok: true, products: products.length });
+});
+
+const PORT = process.env.PORT || 5001;
+
+app.listen(PORT, () => {
+    console.log(`✅ SushiMate mock API running on port ${PORT}`);
+});
